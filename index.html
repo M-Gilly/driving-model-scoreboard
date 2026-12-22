@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Driving model scoreboard</title>
+<meta name="claude:search" content="A ranked scoreboard of openpilot and sunnypilot driving models, built from community reviews in a Ford driver-assist chat channel. Pick trucks or SUVs and cars, small or big models, and see each model's recency-weighted score with paraphrased pros and cons. Looks like a road sign on dark asphalt with yellow lane-line bars.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#1d2125;--band:#262b30;--ink:#f1f1ec;--dim:#b4b9bd;--line:#3a4148;--yel:#ffc629;--red:#ff6b57;--grn:#7fd98a}
+:root[data-theme=light]{color-scheme:light;--bg:#f4f3ee;--band:#e7e6df;--ink:#16191c;--dim:#4f565c;--line:#cfcdc4;--yel:#d99a00;--red:#c8361f;--grn:#2f8a3e}
+@media(prefers-color-scheme:light){:root:not([data-theme=dark]){color-scheme:light;--bg:#f4f3ee;--band:#e7e6df;--ink:#16191c;--dim:#4f565c;--line:#cfcdc4;--yel:#d99a00;--red:#c8361f;--grn:#2f8a3e}}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Overpass,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,56px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header{background:var(--band);border-bottom:6px dashed var(--yel)}
+h1{font-weight:800;font-size:clamp(32px,5vw,52px);line-height:1.05;margin:0 0 12px}
+h2{font-size:24px;line-height:1.2;margin:0 0 8px}
+p{max-width:70ch;margin:0 0 12px}
+.lede{color:var(--dim);font-size:17px}
+.top{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:16px;margin-top:24px}
+.pick{background:var(--bg);border-radius:10px;padding:16px 18px}
+.pick b{display:block;font-size:14px;color:var(--dim);font-weight:600}
+.pick strong{display:block;font-size:28px;line-height:1.1;margin:4px 0;color:var(--yel)}
+.pick span{font-size:14px;color:var(--dim)}
+.ctl{display:flex;flex-wrap:wrap;gap:20px;align-items:end;margin-bottom:20px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg span{width:100%;font-size:14px;color:var(--dim)}
+.seg button{font:600 16px Overpass,sans-serif;min-height:44px;padding:8px 16px;border-radius:22px;border:2px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--yel);border-color:var(--yel);color:#16191c}
+button:focus-visible,summary:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+#list{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+#list>li{border-bottom:1px solid var(--line)}
+summary{display:grid;grid-template-columns:2.2em minmax(0,1fr) minmax(0,1.3fr);gap:12px;align-items:center;padding:14px 4px;cursor:pointer;list-style:none}
+summary::-webkit-details-marker{display:none}
+.rk{font-weight:800;font-size:22px;color:var(--dim)}
+.nm{font-weight:800;font-size:18px;line-height:1.2}
+.nm small{display:block;font-weight:400;font-size:14px;color:var(--dim)}
+.tag{display:inline-block;font-size:13px;font-weight:600;border:1px solid var(--line);border-radius:4px;padding:0 6px;margin-left:6px;vertical-align:2px;color:var(--dim)}
+.bar{position:relative;height:14px;background:var(--line);border-radius:7px;overflow:hidden}
+.bar i{position:absolute;top:0;bottom:0;left:50%;border-radius:7px}
+.bar::after{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;width:2px;background:var(--ink);opacity:.5}
+.meta{font-size:14px;color:var(--dim);margin-top:4px}
+.ops{list-style:none;margin:0 0 16px;padding:0 4px 0 calc(2.2em + 16px);display:grid;gap:6px}
+.ops li{display:grid;grid-template-columns:4.6em 1.4em minmax(0,1fr);gap:8px;font-size:15px}
+.ops time,.ops em{color:var(--dim);font-style:normal}
+.up{color:var(--grn)}.dn{color:var(--red)}.mx{color:var(--yel)}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:24px}
+.notes h3{font-size:18px;margin:0 0 6px}
+.notes p{color:var(--dim);font-size:15px}
+footer{font-size:14px;color:var(--dim)}
+@media(max-width:600px){summary{grid-template-columns:1.8em minmax(0,1fr)}summary .sc{grid-column:2}.ops{padding-left:4px}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<h1>SC Model is still the one to beat</h1>
+<p class="lede">What owners in the BluePilot <b>#model-discussion</b> channel said about each driving model from Nov 1 to Dec 22, 2026. Every review counts, recent ones more than old ones, and you can split the list by trucks or by SUVs and cars.</p>
+<div class="top" id="top"></div>
+</div></header>
+
+<main class="band"><div class="wrap">
+<div class="ctl">
+<div class="seg" id="veh"><span>Who drove it</span>
+<button data-v="all" aria-pressed="true">Everyone</button><button data-v="truck" aria-pressed="false">Trucks and vans</button><button data-v="suv" aria-pressed="false">SUVs and cars</button></div>
+<div class="seg" id="size"><span>Model size</span>
+<button data-v="all" aria-pressed="true">All</button><button data-v="small" aria-pressed="false">Small (runs on the comma)</button><button data-v="big" aria-pressed="false">Big (needs an external GPU)</button></div>
+</div>
+<p class="meta" id="count"></p>
+<ol id="list"></ol>
+<p class="meta">Tap a model to see each review. Green = liked it, yellow = mixed, red = disliked it. Bars run left for disliked and right for liked; a longer bar means more reviews, more recently.</p>
+</div></main>
+
+<section class="band" style="background:var(--band)"><div class="wrap notes">
+<div><h3>Trucks see more lane hugging</h3><p>Several truck owners found that models which feel centered in a Mach-E, Fairy Tale 2 most of all, drift toward the lane lines in a wide vehicle. Truck owners leaned on SC Model, Macrostiff and the Cheddars for small models.</p></div>
+<div><h3>Steering mode matters</h3><p>People recommend WD-40 for curvature mode and SC Model, Get Your Hopes Up or the Cheddars for angle mode. Many reviewers use Ford's own adaptive cruise, so their opinion covers steering only.</p></div>
+<div><h3>Big models help most with speed</h3><p>Owners with an external GPU mostly praised big models for stopping at lights and braking smoothly. Mountain Dew and Flip Flop got the best words for speed control, Fairy Tale 2 and Cinque Terre v3 for corners.</p></div>
+<div><h3>Names that get mixed up</h3><p>"SC" is its own model, not Sharp or Smoked Cheddar. Crumbly Cheddar and Scarab are the same model. Flip Flop is Mountain Dew v3. The Ajzian Blend is Fairy Tale 2 steering with Flip Flop speed control.</p></div>
+</div></section>
+
+<footer class="band"><div class="wrap">
+<h2>How the score works</h2>
+<p>Every review counts, including repeat reviews from the same person: +1 if they liked it, +0.5 if they liked it with caveats, 0 if mixed, −0.5 or −1 if they didn't. Each review is weighted by age, halving every three weeks, so a review from Dec 1 counts half as much as one from Dec 22. The score is the sum. Someone who kept praising a model after weeks of use adds more than someone who mentioned it once, and someone who changed their mind moves the score both ways, with the newer view weighing more.</p>
+<p>The vehicle comes from what each person said about their own car; people who never said are counted only under Everyone. Vans (one Transit) are counted with trucks because they share the width problem. Opinions are paraphrased and names are left out. Each model shows how many different people its reviews came from. A model with many reviews from one or two people (Get Your Hopes Up: 6 of 7 from one person) is a lead, not a verdict.</p>
+<p id="stats"></p>
+</div></footer>
+
+<script>
+{
+const D = [{"name":"WD-40","size":"small","aka":"","ops":[{"d":"11-01","s":0.5,"n":"Nothing else has been as consistent","c":"truck","v":"F-150 Lightning","p":0},{"d":"11-03","s":1,"n":"Quite nice compared to the default","c":"suv","v":"Lincoln Aviator","p":2},{"d":"11-03","s":0.5,"n":"Pretty good","c":"suv","v":"Escape","p":1},{"d":"11-08","s":0,"n":"Great steering, poor speed control","c":"suv","v":"Lincoln Aviator","p":2},{"d":"11-23","s":-0.5,"n":"A little lazy on winding two-lane roads","c":"truck","v":"F-150 Lightning Flash","p":10},{"d":"11-25","s":0.5,"n":"Good in curvature mode","c":"suv","v":"Mustang Mach-E","p":12},{"d":"11-28","s":1,"n":"The one for curvature mode","c":"suv","v":"Mustang Mach-E","p":3},{"d":"12-01","s":-0.5,"n":"Newer small models steer much better","c":"unknown","v":"","p":19}]},{"name":"SC Model","size":"small","aka":"also called SCM; not Sharp or Smoked Cheddar","ops":[{"d":"11-01","s":-0.5,"n":"Turns in sharper, but can lock on the way out of a turn","c":"truck","v":"F-150 Lightning","p":0},{"d":"11-06","s":1,"n":"Very happy with it","c":"truck","v":"F-150 Lightning","p":4},{"d":"11-18","s":-0.5,"n":"More ping-pong than Macrostiff","c":"truck","v":"F-150 Lightning Flash","p":9},{"d":"11-23","s":0.5,"n":"Current pick","c":"truck","v":"F-150 Lightning Lariat","p":11},{"d":"11-25","s":1,"n":"Good for angle mode","c":"suv","v":"Mustang Mach-E","p":12},{"d":"11-25","s":1,"n":"Works great out of the box","c":"truck","v":"F-150 PowerBoost","p":13},{"d":"11-28","s":1,"n":"The favorite for many","c":"truck","v":"F-150 Lightning Flash","p":14},{"d":"11-28","s":1,"n":"Really like it; easy to tune","c":"suv","v":"Bronco Sport","p":15},{"d":"11-29","s":0.5,"n":"Quite solid; hugs the right side, slow to unwind","c":"truck","v":"F-150 PowerBoost","p":13},{"d":"12-01","s":-0.5,"n":"Newer small models steer much better","c":"unknown","v":"","p":19},{"d":"12-02","s":0.5,"n":"Not hugging the middle","c":"truck","v":"F-150 Lightning Flash","p":14},{"d":"12-08","s":0.5,"n":"Daily since July","c":"unknown","v":"","p":21},{"d":"12-15","s":0.5,"n":"Old reliable; slight ping-pong","c":"truck","v":"F-150 Lightning","p":6},{"d":"12-17","s":1,"n":"The pick for angle mode","c":"unknown","v":"","p":18},{"d":"12-17","s":1,"n":"Good on angle mode","c":"suv","v":"Mustang Mach-E","p":12},{"d":"12-20","s":1,"n":"Still the best small model","c":"suv","v":"Mustang Mach-E","p":25}]},{"name":"Get Your Hopes Up","size":"small","aka":"GYHU","ops":[{"d":"11-01","s":1,"n":"High confidence in most situations","c":"suv","v":"Escape","p":1},{"d":"11-03","s":0.5,"n":"Less ping-pong than WD-40 with no lead; can follow a lead that changes lanes","c":"suv","v":"Escape","p":1},{"d":"11-08","s":0.5,"n":"Solid with tuning; some jigsaw on gentle curves","c":"suv","v":"Escape","p":1},{"d":"11-25","s":1,"n":"Good for angle mode","c":"suv","v":"Mustang Mach-E","p":12},{"d":"11-29","s":1,"n":"Really good with minor tuning","c":"suv","v":"Escape","p":1},{"d":"12-01","s":0.5,"n":"Tuned in; solid with small issues","c":"suv","v":"Escape","p":1},{"d":"12-11","s":0,"n":"Good lane changes; crosses lanes when the lead does","c":"suv","v":"Escape","p":1}]},{"name":"Macrostiff","size":"small","aka":"","ops":[{"d":"11-03","s":1,"n":"2,000 miles, very happy; confident in curves","c":"suv","v":"Mustang Mach-E","p":3},{"d":"11-04","s":0.5,"n":"Better than POP v2, less ping-pong; stops past the line","c":"suv","v":"Lincoln Aviator","p":2},{"d":"11-11","s":0.5,"n":"Better luck than SC Model","c":"truck","v":"F-150 Lightning","p":6},{"d":"11-18","s":1,"n":"More natural than FoF on highways, much less ping-pong","c":"truck","v":"F-150 Lightning Flash","p":9},{"d":"11-28","s":1,"n":"Angle mode: confident on the highway once tuned","c":"suv","v":"Mustang Mach-E","p":3},{"d":"12-15","s":0.5,"n":"More confident and human; hugs the right side","c":"truck","v":"F-150 Lightning","p":6},{"d":"12-20","s":0,"n":"Cuts fewer corners, but lazy lane changes","c":"suv","v":"Mustang Mach-E","p":25}]},{"name":"POP v2","size":"small","aka":"","ops":[{"d":"11-04","s":-1,"n":"Stops for about 60% of lights, turns poorly, random stops","c":"suv","v":"Lincoln Aviator","p":2}]},{"name":"Space Lab 3","size":"small","aka":"","ops":[{"d":"11-04","s":0.5,"n":"Runs really well; slow to pull away from lights","c":"suv","v":"Lincoln Aviator","p":2},{"d":"11-05","s":1,"n":"Pick with openpilot longitudinal","c":"suv","v":"Lincoln Aviator","p":2}]},{"name":"CD210","size":"small","aka":"","ops":[{"d":"11-08","s":1,"n":"A beast for highway driving","c":"truck","v":"F-150 Raptor","p":5},{"d":"11-08","s":-0.5,"n":"Could not tune curves well","c":"suv","v":"Escape","p":1},{"d":"11-11","s":1,"n":"Great for highway and moderate curves","c":"truck","v":"F-150 Raptor","p":5},{"d":"11-11","s":0,"n":"Great at highway speed, ping-pongs at 30-40 mph","c":"truck","v":"F-150 Lightning","p":7},{"d":"11-18","s":-0.5,"n":"More ping-pong than Macrostiff","c":"truck","v":"F-150 Lightning Flash","p":9}]},{"name":"CH (comma)","size":"small","aka":"comma ch-driving branch","ops":[{"d":"11-08","s":1,"n":"Best seen yet","c":"suv","v":"Lincoln Aviator","p":2}]},{"name":"RDF v4","size":"small","aka":"","ops":[{"d":"11-08","s":-1,"n":"Unusable bouncing","c":"suv","v":"Lincoln Aviator","p":2}]},{"name":"Polaris Vega","size":"","aka":"includes Vega 2","ops":[{"d":"11-10","s":1,"n":"Really good","c":"suv","v":"Lincoln Aviator","p":2},{"d":"12-03","s":1,"n":"Vega 2: braking amazing","c":"suv","v":"Lincoln Aviator","p":2}]},{"name":"Cheddar","size":"small","aka":"","ops":[{"d":"11-12","s":1,"n":"First model to slow and stop for yellow lights; good at stop signs","c":"truck","v":"Maverick","p":8},{"d":"12-14","s":1,"n":"Back to it as the fallback model","c":"suv","v":"Mustang Mach-E","p":3},{"d":"12-20","s":1,"n":"Has my whole heart; least wander","c":"suv","v":"Mustang Mach-E","p":3},{"d":"12-20","s":-0.5,"n":"Cuts corners, lazy lane changes","c":"suv","v":"Mustang Mach-E","p":25}]},{"name":"FoF","size":"small","aka":"","ops":[{"d":"11-18","s":-0.5,"n":"Less natural than Macrostiff","c":"truck","v":"F-150 Lightning Flash","p":9}]},{"name":"Dark Souls v2","size":"small","aka":"","ops":[{"d":"11-23","s":0.5,"n":"Current pick","c":"truck","v":"F-150 Lightning Flash","p":10},{"d":"11-25","s":0.5,"n":"Nice","c":"suv","v":"Mustang Mach-E","p":12}]},{"name":"Sharp Cheddar","size":"small","aka":"","ops":[{"d":"11-25","s":1,"n":"Good for angle mode","c":"suv","v":"Mustang Mach-E","p":12},{"d":"11-30","s":1,"n":"Strong first impression, good lane centering","c":"truck","v":"F-150 PowerBoost","p":13},{"d":"11-30","s":1,"n":"Really good for a small model","c":"suv","v":"Mustang Mach-E","p":17},{"d":"12-01","s":1,"n":"Calmer lane changes than SC Model, no lane hugging","c":"truck","v":"F-150 PowerBoost","p":13},{"d":"12-11","s":0.5,"n":"Handles a local construction zone","c":"truck","v":"F-150 Lightning","p":23}]},{"name":"Fairy Tale v1.1","size":"big","aka":"","ops":[{"d":"11-29","s":1,"n":"First big model with good steering","c":"suv","v":"Mustang Mach-E","p":16},{"d":"12-02","s":0,"n":"Stellar steering, worse speed control","c":"suv","v":"Mustang Mach-E","p":3},{"d":"12-03","s":1,"n":"Steering incredibly confident; smooth speed control","c":"suv","v":"Mustang Mach-E","p":3},{"d":"12-14","s":-1,"n":"Slows well below the set speed","c":"unknown","v":"","p":18}]},{"name":"Cinque Terre v3","size":"big","aka":"","ops":[{"d":"11-29","s":0.5,"n":"Cut a few corners, still preferred over Fairy Tale","c":"suv","v":"Mustang Mach-E","p":12},{"d":"12-09","s":0.5,"n":"Great on corner cutting; 1,300 miles","c":"suv","v":"Mustang Mach-E","p":12},{"d":"12-09","s":-0.5,"n":"Brakes on and off constantly; leans left","c":"suv","v":"Mustang Mach-E","p":3},{"d":"12-20","s":1,"n":"Pretty great","c":"suv","v":"Mustang Mach-E","p":12},{"d":"12-20","s":0,"n":"Liked the steering; too quick to tap the brakes","c":"suv","v":"Mustang Mach-E","p":3}]},{"name":"Smoked Cheddar","size":"small","aka":"","ops":[{"d":"11-30","s":0,"n":"Slow to react to stopping cars, some understeer; less jerky","c":"suv","v":"Mustang Mach-E","p":17},{"d":"11-30","s":0.5,"n":"Backup to big models","c":"suv","v":"Mustang Mach-E","p":12},{"d":"12-19","s":0.5,"n":"Consistent at lights","c":"truck","v":"F-150 Lightning","p":23}]},{"name":"Flip Flop","size":"big","aka":"Mountain Dew v3","ops":[{"d":"11-30","s":0,"n":"Softer turns; needed retuning","c":"truck","v":"F-150 Lightning Flash","p":10},{"d":"12-20","s":0.5,"n":"Good at stop signs","c":"unknown","v":"","p":18},{"d":"12-21","s":0,"n":"Sudden stops at red lights; lane changes feel like BlueCruise","c":"truck","v":"F-150 Lightning","p":6},{"d":"12-21","s":0.5,"n":"Liking it; speed control nice","c":"suv","v":"Mustang Mach-E","p":12}]},{"name":"Mountain Dew","size":"big","aka":"the original, before v3","ops":[{"d":"11-30","s":0.5,"n":"Did fine","c":"unknown","v":"","p":18},{"d":"12-17","s":1,"n":"Far better speed control; cuts some corners","c":"unknown","v":"","p":18}]},{"name":"Light Speed 2","size":"big","aka":"","ops":[{"d":"11-30","s":1,"n":"Best big model so far","c":"unknown","v":"","p":19},{"d":"12-02","s":1,"n":"Speed control much better","c":"unknown","v":"","p":19},{"d":"12-09","s":0.5,"n":"Tighter lane centering","c":"suv","v":"Mustang Mach-E","p":3}]},{"name":"Crumbly Cheddar","size":"small","aka":"renamed Scarab by comma","ops":[{"d":"12-01","s":1,"n":"Super smooth on a 2-hour interstate commute","c":"suv","v":"Mustang Mach-E","p":3},{"d":"12-01","s":0.5,"n":"About 400 miles, pretty good; understeered once","c":"truck","v":"pickup truck","p":20},{"d":"12-09","s":-0.5,"n":"Drifts around more than liked","c":"suv","v":"Mustang Mach-E","p":3},{"d":"12-14","s":-1,"n":"Loose and floaty; stops too far back at lights","c":"suv","v":"Mustang Mach-E","p":3},{"d":"12-18","s":0,"n":"Some oscillation; better without Blendful","c":"suv","v":"Escape","p":1},{"d":"12-19","s":-1,"n":"Favors the right side, lazy lane changes","c":"suv","v":"Mustang Mach-E","p":25},{"d":"12-20","s":-1,"n":"Does not like it","c":"suv","v":"Mustang Mach-E","p":12},{"d":"12-21","s":-1,"n":"Headed straight for curbs","c":"unknown","v":"","p":18}]},{"name":"Fairy Tale 2","size":"big","aka":"","ops":[{"d":"12-02","s":1,"n":"Red lights, stop signs and cones night and day better","c":"truck","v":"F-150 Lightning Flash","p":10},{"d":"12-04","s":1,"n":"Noticeably smoother than Cinque Terre v3","c":"suv","v":"Mustang Mach-E","p":12},{"d":"12-09","s":0,"n":"Hugs the lane lines; fine in a Mach-E, not for wide vehicles","c":"suv","v":"Mustang Mach-E","p":3},{"d":"12-09","s":-0.5,"n":"Hugs the lane lines","c":"truck","v":"F-150 Lightning","p":6},{"d":"12-09","s":0.5,"n":"Current pick","c":"truck","v":"F-150 Lightning Lariat","p":11},{"d":"12-11","s":0,"n":"Brakes gently for merges, but drifts toward the bike lane","c":"truck","v":"Transit (van)","p":22},{"d":"12-11","s":0.5,"n":"Running it daily","c":"truck","v":"F-150 Lightning Flash","p":10},{"d":"12-15","s":1,"n":"Some of the best rides yet, once tuned","c":"truck","v":"F-150 Lightning Lariat","p":11},{"d":"12-17","s":0.5,"n":"Best corner handling, but nervous in some turns","c":"suv","v":"Mustang Mach-E","p":12},{"d":"12-17","s":-0.5,"n":"Very nervous in turns","c":"truck","v":"F-150 Lightning","p":24},{"d":"12-21","s":0.5,"n":"Steering with Blendful on, no issues on curvy roads","c":"unknown","v":"","p":18}]},{"name":"Chronos","size":"small","aka":"","ops":[{"d":"12-07","s":0.5,"n":"Decent; hugged the left shoulder on a ramp","c":"suv","v":"Escape","p":1},{"d":"12-20","s":0.5,"n":"Likes it; a little wobbly on slow straights","c":"suv","v":"Mustang Mach-E","p":12}]},{"name":"Big Lebowski","size":"big","aka":"","ops":[{"d":"12-09","s":1,"n":"A step above Fairy Tale 2","c":"truck","v":"Transit (van)","p":22}]},{"name":"Springbok","size":"big","aka":"also spelled Springbock; openpilot default big model","ops":[{"d":"12-11","s":-0.5,"n":"Did not like it","c":"suv","v":"Mustang Mach-E","p":12},{"d":"12-17","s":-0.5,"n":"Rides the edge of the road; jerky in stop-and-go","c":"truck","v":"F-150 Lightning","p":24},{"d":"12-17","s":-0.5,"n":"Lots of ping-pong","c":"truck","v":"F-150 Lightning Lariat","p":11},{"d":"12-20","s":-1,"n":"Overcorrects on straights","c":"truck","v":"F-150 Lightning","p":24},{"d":"12-21","s":1,"n":"Favorite big model so far, with lane centering off","c":"unknown","v":"","p":26},{"d":"12-22","s":1,"n":"Smooth steering and speed; good with merging traffic; finishes left curves wide","c":"suv","v":"Mustang Mach-E","p":3},{"d":"12-22","s":-0.5,"n":"Just did not like it","c":"suv","v":"Mustang Mach-E","p":12}]},{"name":"Michael RL v2","size":"small","aka":"","ops":[{"d":"12-11","s":1,"n":"Handled a messy construction zone; lane changes hit or miss","c":"suv","v":"Escape","p":1}]},{"name":"RDF v2","size":"small","aka":"","ops":[{"d":"12-13","s":0.5,"n":"Solid at medium to high speed; noisy in stop-and-go","c":"suv","v":"Escape","p":1}]},{"name":"Terrible Super Fantastic Do Over","size":"small","aka":"","ops":[{"d":"12-14","s":-1,"n":"Jigsaws in every turn above 50 mph","c":"suv","v":"Escape","p":1}]},{"name":"Impala","size":"big","aka":"","ops":[{"d":"12-17","s":-0.5,"n":"Does not like the new Impala models","c":"suv","v":"Mustang Mach-E","p":12}]},{"name":"Ajzian Blend","size":"big","aka":"Fairy Tale 2 steering with Flip Flop speed control; made by a channel member, whose own opinion is counted","ops":[{"d":"12-18","s":0.5,"n":"About 20 miles, solid so far","c":"unknown","v":"","p":18},{"d":"12-18","s":1,"n":"Really nice","c":"suv","v":"Mustang Mach-E","p":12},{"d":"12-20","s":1,"n":"Good in the city; still a favorite","c":"truck","v":"F-150 Lightning","p":24}]}];
+const END = new Date(2026, 11, 22), HL = 21;
+const age = d => { const [m, dd] = d.split('-').map(Number); return (END - new Date(2026, m - 1, dd)) / 864e5; };
+const wt = d => 0.5 ** (age(d) / HL);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const fmt = d => { const [m, dd] = d.split('-').map(Number); return MON[m - 1] + ' ' + dd; };
+const st = {veh: 'all', size: 'all'};
+
+const rank = (veh, size) => D
+  .filter(m => size === 'all' || m.size === size)
+  .map(m => {
+    const ops = m.ops.filter(o => veh === 'all' || o.c === veh);
+    return {...m, ops, score: ops.reduce((a, o) => a + wt(o.d) * o.s, 0),
+      ppl: new Set(ops.map(o => o.p)).size, pos: ops.filter(o => o.s > 0).length, neg: ops.filter(o => o.s < 0).length};
+  })
+  .filter(m => m.ops.length)
+  .sort((a, b) => b.score - a.score || b.ops.length - a.ops.length);
+
+const ico = s => s > 0 ? '<b class="up">+</b>' : s < 0 ? '<b class="dn">−</b>' : '<b class="mx">~</b>';
+
+function draw() {
+  const rows = rank(st.veh, st.size);
+  const max = Math.max(...rows.map(r => Math.abs(r.score)), 1);
+  document.getElementById('count').textContent = rows.length + ' models, ' + rows.reduce((a, r) => a + r.ops.length, 0) + ' reviews';
+  document.getElementById('list').innerHTML = rows.map((r, i) => {
+    const w = Math.abs(r.score) / max * 50;
+    const col = r.score >= 0 ? 'var(--grn)' : 'var(--red)';
+    const pos = r.score >= 0 ? `left:50%;width:${w}%` : `left:${50 - w}%;width:${w}%`;
+    return `<li><details><summary>
+      <span class="rk">${i + 1}</span>
+      <span class="nm">${esc(r.name)}${r.size ? `<span class="tag">${r.size}</span>` : ''}${r.aka ? `<small>${esc(r.aka)}</small>` : ''}</span>
+      <span class="sc"><span class="bar"><i style="${pos};background:${col}"></i></span>
+      <span class="meta">${r.ops.length} ${r.ops.length === 1 ? 'review' : 'reviews'} from ${r.ppl} ${r.ppl === 1 ? 'person' : 'people'}: ${r.pos} liked, ${r.neg} disliked · last ${fmt(r.ops.reduce((a, o) => o.d > a ? o.d : a, '00-00'))}</span></span>
+      </summary><ul class="ops">${r.ops.slice().reverse().map(o =>
+        `<li><time>${fmt(o.d)}</time>${ico(o.s)}<span>${esc(o.n)} <em>· ${esc(o.v || 'vehicle not said')}</em></span></li>`).join('')}</ul></details></li>`;
+  }).join('');
+}
+
+function tops() {
+  const best = (veh, size, n = 0) => rank(veh, size).filter(r => r.ppl >= 2)[n];
+  const cards = [['Trucks, small model', 'truck', 'small'], ['SUVs and cars, small model', 'suv', 'small'],
+                 ['Big model, everyone', 'all', 'big'], ['Big model, runner-up', 'all', 'big']];
+  document.getElementById('top').innerHTML = cards.map(([label, v, s]) => {
+    const r = best(v, s, label.includes('runner') ? 1 : 0);
+    return `<div class="pick"><b>${label}</b><strong>${esc(r.name)}</strong><span>${r.pos} of ${r.ops.length} reviews liked it, from ${r.ppl} people</span></div>`;
+  }).join('');
+}
+
+for (const id of ['veh', 'size']) document.getElementById(id).addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  st[id] = b.dataset.v;
+  for (const x of document.querySelectorAll('#' + id + ' button')) x.setAttribute('aria-pressed', x === b);
+  draw();
+});
+
+addEventListener('claude:export', e => e.detail.setRows('#list', rank(st.veh, st.size).flatMap(r =>
+  r.ops.map(o => ({Model: r.name, Size: r.size, Date: fmt(o.d), Review: o.s > 0 ? 'liked' : o.s < 0 ? 'disliked' : 'mixed', Note: o.n, Vehicle: o.v})))));
+
+const ppl = D.reduce((a, m) => a + m.ops.length, 0);
+document.getElementById('stats').textContent = `Source: 2,362 messages from 53 people. ${ppl} reviews on ${D.length} models were counted.`;
+tops(); draw();
+}
+</script>
+</body>
+</html>
